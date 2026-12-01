@@ -21,8 +21,11 @@ export function summarize(votes: Record<string, string>): Summary | null {
     .sort((a, b) => a - b)
   if (!vals.length) return null
   const avg = vals.reduce((s, n) => s + n, 0) / vals.length
+  // Mediaan: de middelste waarde van de gesorteerde stemmen. Bij een even aantal zijn er twee
+  // middelste; dan nemen we de hoogste, zodat de mediaan altijd een echte kaart is
+  // (en bij twee spelers niet vanzelf gelijk is aan het gemiddelde).
   const mid = Math.floor(vals.length / 2)
-  const median = vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2
+  const median = vals[mid]
   const near = NUMS.map(Number).reduce((best, n) =>
     Math.abs(n - avg) < Math.abs(best - avg) || (Math.abs(n - avg) === Math.abs(best - avg) && n > best) ? n : best,
   )

@@ -203,6 +203,7 @@ function openRoom(c: string) {
 
 const me = () => room?.players?.[backend.uid]
 const isHost = () => room?.meta?.createdBy === backend.uid
+const hostName = () => room?.players?.[room?.meta?.createdBy ?? '']?.name || room?.meta?.hostName || 'De starter'
 const isOnline = (p: Player) => p.online !== false && (backend.staleMs <= 0 || backend.now() - (p.lastSeen ?? 0) < backend.staleMs)
 
 /** Wie zitten er aan tafel: jijzelf eerst, daarna in volgorde van binnenkomst. */
@@ -481,8 +482,11 @@ function renderTable(force = false) {
     team.append(li)
   }
 
+  // Alleen de starter draait om. Zit de starter niet aan tafel, dan neemt wie het langst zit het over.
+  const mayReveal = canReveal()
   $('reveal').hidden = revealed
-  $<HTMLButtonElement>('reveal').disabled = voted === 0
+  $<HTMLButtonElement>('reveal').disabled = voted === 0 || !mayReveal
+  $('reveal').textContent = mayReveal ? 'Kaarten omdraaien' : autoRevealOn() ? 'Gaat vanzelf om' : `${hostName()} draait om`
   $('reset').hidden = !revealed
   $('finish').hidden = !isHost()
 
@@ -509,7 +513,9 @@ function renderTable(force = false) {
       : voted === n
         ? autoRevealOn()
           ? 'Iedereen heeft gestemd. De kaarten gaan om…'
-          : 'Iedereen heeft gestemd. Draai de kaarten om.'
+          : canReveal()
+            ? 'Iedereen heeft gestemd. Draai de kaarten om.'
+            : `Iedereen heeft gestemd. ${hostName()} draait de kaarten om.`
         : myVote
           ? `${voted} van ${n} gestemd. ${autoRevealOn() ? 'De kaarten gaan vanzelf om als iedereen klaar is.' : 'Wachten op de rest…'}`
           : 'Kies hieronder je kaart. Je teamgenoten zien alleen dát je gestemd hebt.'
@@ -565,9 +571,17 @@ function castVote(value: string | null) {
 
 $('reveal').onclick = () => void revealCards()
 
+/** Wie mag omdraaien: de starter, of als die niet aan tafel zit, wie het langst aan tafel zit. */
+function revealer(): string | null {
+  const order = [...seated()].sort((a, b) => (a[1].joinedAt ?? 0) - (b[1].joinedAt ?? 0)).map(([id]) => id)
+  const host = room?.meta?.createdBy
+  return host && order.includes(host) ? host : order[0] ?? null
+}
+const canReveal = () => revealer() === backend.uid
+
 async function revealCards() {
   const r = room?.round
-  if (!r || r.revealed) return
+  if (!r || r.revealed || !canReveal()) return
   const v = votes()
   const s = summarize(v)
   const mics = s?.consensus ? [] : micsFor(v)
@@ -604,10 +618,7 @@ function maybeAutoReveal() {
   }
   if (autoFor === r!.id) return // staat al gepland voor deze ronde
   autoFor = r!.id
-  const order = [...people].sort((a, b) => (a[1].joinedAt ?? 0) - (b[1].joinedAt ?? 0)).map(([id]) => id)
-  const host = room?.meta?.createdBy
-  const leader = host && order.includes(host) ? host : order[0]
-  if (leader !== backend.uid) {
+  if (!canReveal()) {
     autoFor = null
     return
   }

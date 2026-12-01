@@ -6,13 +6,13 @@ export interface Theme {
   name: string
   when: string
   kind: 'fall' | 'burst'
-  shape: 'rect' | 'dot' | 'char' | 'egg' | 'heart'
+  shape: 'rect' | 'dot' | 'char' | 'egg' | 'heart' | 'strooigoed'
   colors: string[]
   chars?: string[]
 }
 
 export const THEMES: Record<string, Theme> = {
-  sinterklaas: { name: 'Sinterklaas', when: '15 nov t/m 5 dec', kind: 'fall', shape: 'dot', colors: ['#8a4b1f', '#a0612b', '#6e3a17', '#b8773a'] },
+  sinterklaas: { name: 'Sinterklaas', when: '15 nov t/m 5 dec', kind: 'fall', shape: 'strooigoed', colors: ['#8a4b1f', '#a0612b', '#6e3a17', '#b8773a'] },
   kerst: { name: 'Kerst', when: '6 t/m 26 dec', kind: 'fall', shape: 'char', chars: ['❄'], colors: ['#9fd3ff', '#cfe9ff', '#7fb8e6'] },
   oudnieuw: { name: 'Oud en nieuw', when: '27 dec t/m 2 jan', kind: 'burst', shape: 'dot', colors: ['#ffb612', '#e5195e', '#2ec4b6', '#9b5de5', '#f9e11e'] },
   valentijn: { name: 'Valentijn', when: '14 feb', kind: 'fall', shape: 'heart', colors: ['#e5195e', '#ff6b9a', '#c9184a'] },
@@ -73,6 +73,53 @@ function shade(hex: string, amt: number) {
   return `rgb(${r}, ${g}, ${b})`
 }
 
+/** Sinterklaas-strooigoed: vooral pepernoten, met kruidnoten, chocolademunten en schuimpjes ertussen. */
+function strooigoed(s: HTMLElement) {
+  const r = Math.random()
+  const st = s.style
+  if (r < 0.5) {
+    // pepernoot: een bol koekje met een paar spikkels
+    const w = 18 + Math.random() * 7
+    const c = pick(['#8a4b1f', '#a0612b', '#96541f'])
+    st.width = w + 'px'
+    st.height = w * 0.9 + 'px'
+    st.borderRadius = '48% 52% 46% 54% / 55% 50% 50% 45%'
+    st.background = [
+      'radial-gradient(circle at 62% 58%, rgba(70, 35, 10, 0.55) 0 1.2px, transparent 1.8px)',
+      'radial-gradient(circle at 38% 68%, rgba(70, 35, 10, 0.5) 0 1px, transparent 1.6px)',
+      'radial-gradient(circle at 70% 32%, rgba(255, 230, 190, 0.5) 0 0.9px, transparent 1.4px)',
+      `radial-gradient(circle at 35% 30%, ${shade(c, 0.45)} 0%, ${c} 52%, ${shade(c, -0.4)} 100%)`,
+    ].join(', ')
+    st.boxShadow = '0 2px 3px rgba(0, 0, 0, 0.3)'
+  } else if (r < 0.68) {
+    // kruidnoot: kleiner, donkerder en wat hoekiger
+    const w = 12 + Math.random() * 4
+    const c = pick(['#5a2e12', '#6e3a17'])
+    st.width = w + 'px'
+    st.height = w * 0.85 + 'px'
+    st.borderRadius = '40% 60% 50% 50% / 50% 45% 55% 50%'
+    st.background = `radial-gradient(circle at 35% 30%, ${shade(c, 0.4)} 0%, ${c} 55%, ${shade(c, -0.45)} 100%)`
+    st.boxShadow = '0 1.5px 2px rgba(0, 0, 0, 0.35)'
+  } else if (r < 0.84) {
+    // chocolademunt in goudpapier
+    const w = 18 + Math.random() * 5
+    st.width = w + 'px'
+    st.height = w + 'px'
+    st.borderRadius = '50%'
+    st.background = 'radial-gradient(circle at 35% 30%, #fff3c4 0%, #f2c14e 45%, #b8861b 100%)'
+    st.boxShadow = 'inset 0 0 0 2px rgba(150, 105, 20, 0.55), inset 0 0 0 4px rgba(255, 240, 190, 0.45), 0 2px 3px rgba(0, 0, 0, 0.3)'
+  } else {
+    // schuimpje: roze of wit
+    const w = 15 + Math.random() * 5
+    const c = Math.random() < 0.6 ? '#f7a8c4' : '#fbf7f2'
+    st.width = w + 'px'
+    st.height = w * 0.8 + 'px'
+    st.borderRadius = '50% 50% 45% 45% / 60% 60% 40% 40%'
+    st.background = `radial-gradient(circle at 40% 30%, #ffffff 0%, ${c} 50%, ${shade(c, -0.18)} 100%)`
+    st.boxShadow = '0 1.5px 2px rgba(0, 0, 0, 0.2)'
+  }
+}
+
 let heartId = 0
 function heartSvg(color: string, size: number) {
   const id = `hg${heartId++}`
@@ -92,7 +139,9 @@ export function party(host: HTMLElement, theme: string | Theme | null) {
     s.className = 'bit' + (t.kind === 'burst' ? ' burst' : '')
     const color = pick(t.colors)
     // Alles met licht en schaduw, zodat het feestje ruimtelijk oogt
-    if (t.shape === 'heart') {
+    if (t.shape === 'strooigoed') {
+      strooigoed(s)
+    } else if (t.shape === 'heart') {
       s.innerHTML = heartSvg(color, 14 + Math.random() * 12)
     } else if (t.shape === 'char') {
       s.textContent = pick(t.chars ?? ['•'])
