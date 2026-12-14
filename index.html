@@ -34,8 +34,8 @@
       <span class="status team-line" id="teamLine" hidden><button class="team-btn" id="teamBtn" aria-haspopup="dialog"><span id="teamName"></span><span aria-hidden="true">▾</span></button></span>
     </div>
     <div class="tools">
-      <button class="tool" id="themeBtn" aria-haspopup="dialog" aria-label="Thema kiezen" title="Thema"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4.1-4-7.4-9-7.4Z"/><circle cx="7.5" cy="11" r="1.3"/><circle cx="10.5" cy="7" r="1.3"/><circle cx="15.5" cy="7.5" r="1.3"/></svg></button>
-      <button class="tool" id="dark"></button>
+      <button class="tool" id="themeBtn" aria-haspopup="dialog">Thema</button>
+      <button class="tool" id="dark">Donker</button>
     </div>
   </header>
 
@@ -112,9 +112,8 @@
 
   <!-- 4. De tafel -->
   <section class="screen" id="sTable" aria-label="Tafel" hidden>
-    <section class="felt" aria-label="Tafel met je team">
+    <section class="panel" aria-label="Team">
       <ul class="team" id="team"></ul>
-      <p class="hint" id="hint" aria-live="polite"></p>
       <div class="actions">
         <button class="btn primary" id="reveal">Kaarten omdraaien</button>
         <button class="btn primary" id="reset" hidden>Volgende story</button>
@@ -122,9 +121,12 @@
       </div>
     </section>
 
-    <section class="outcome" id="result" hidden aria-live="polite"></section>
+    <div class="middle">
+      <section class="panel" id="result" hidden aria-live="polite"></section>
+      <p class="hint" id="hint" aria-live="polite"></p>
+    </div>
 
-    <section class="hand" id="hand">
+    <section class="panel hand" id="hand">
       <h2 id="handTitle">Kies je kaart</h2>
       <div class="cards" id="cards" role="radiogroup" aria-labelledby="handTitle"></div>
     </section>
