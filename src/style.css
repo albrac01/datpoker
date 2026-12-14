@@ -81,12 +81,19 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 .result .agree{grid-column:1/-1;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--note);font-size:14px}
 .hint{color:var(--muted);font-size:14px;text-align:center;margin:0}
 .hand h2{margin:0 0 10px;font-size:15px;font-weight:600}
-/* Alle kaarten in één blik: 3 rijen van 3 */
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+/* Alle kaarten in één blik: 3 rijen van 4 (Fibonacci t/m 55, ? en een eigen getal) */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .card{height:clamp(50px,9dvh,80px);border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:26px;font-weight:700;transition:transform .12s,border-color .12s}
 .card:hover:not(:disabled){border-color:var(--accent)}
 .card[aria-checked=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .card:disabled{opacity:.45;cursor:not-allowed}
+.card.custom{display:grid;place-content:center;gap:2px;font-size:15px;font-weight:600;color:var(--muted);border-style:dashed}
+.card.custom small{font-size:12px;font-weight:600}
+.card.custom[aria-checked=true]{border-style:solid;color:var(--on-accent);font-size:24px;font-weight:700}
+.card.custom[aria-checked=true] small{opacity:.8}
+.custom-form{display:flex;gap:8px}
+.custom-form input{flex:1;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:20px;font-weight:600}
+.custom-form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
 .card[aria-checked=true]:disabled{opacity:1}
 .note{color:var(--muted);font-size:12px;text-align:center;margin:0}
 .toast{position:absolute;left:16px;right:16px;top:12px;z-index:5;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:600;text-align:center;animation:drop .25s ease-out}

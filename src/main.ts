@@ -1,7 +1,7 @@
 import './style.css'
 import qrcode from 'qrcode-generator'
 import { getBackend, type Backend, type Unsub } from './lib/sync'
-import { DECK, MAX_PLAYERS, awards, micsFor, summarize, type HistoryRound } from './lib/game'
+import { DECK, MAX_PLAYERS, awards, micsFor, parseCustom, showValue, summarize, type HistoryRound } from './lib/game'
 import { COFFEE_PARTY, GOLD_PARTY, HAT, MITRE, THEMES, party, themeForDate } from './lib/themes'
 import { $, esc, fmt, roomCode, shortId, store } from './lib/util'
 
@@ -470,7 +470,7 @@ function renderTable(force = false) {
     if (canNudge) btn.onclick = () => nudge(id, p.name)
     const slot = document.createElement('span')
     slot.className = 'slot' + (value !== null ? (revealed ? ' open' : ' voted') : '') + (revealed && summary?.consensus ? ' agree' : '')
-    if (revealed && value !== null) slot.textContent = value
+    if (revealed && value !== null) slot.textContent = showValue(value)
     if (self && theme === 'kerst') slot.insertAdjacentHTML('beforeend', HAT)
     if (revealed && mics.includes(id)) slot.insertAdjacentHTML('beforeend', '<span class="mic" title="Mag uitleggen">🎤</span>')
     const label = document.createElement('span')
@@ -503,6 +503,17 @@ function renderTable(force = false) {
     b.onclick = () => castVote(myVote === c ? null : c)
     cards.append(b)
   }
+  // Twaalfde vakje: een eigen getal
+  const custom = myVote !== undefined && !DECK.includes(myVote) ? myVote : null
+  const cb = document.createElement('button')
+  cb.className = 'card custom'
+  cb.setAttribute('role', 'radio')
+  cb.setAttribute('aria-checked', String(custom !== null))
+  cb.setAttribute('aria-label', custom !== null ? `Eigen getal: ${showValue(custom)}. Tik om te wijzigen.` : 'Eigen getal invullen')
+  cb.innerHTML = custom !== null ? `${esc(showValue(custom))}<small>eigen</small>` : 'Eigen<small>getal</small>'
+  cb.disabled = revealed
+  cb.onclick = () => openCustom(custom)
+  cards.append(cb)
   $('handTitle').textContent = revealed ? 'Wacht op de volgende story' : myVote ? 'Gestemd. Je kunt nog wisselen.' : 'Kies je kaart'
 
   const hint = $('hint')
@@ -531,7 +542,7 @@ function renderTable(force = false) {
         ? '<p class="agree">☕ Niemand weet het. Tijd voor koffie?</p>'
         : '<p class="agree">Er is geen schatting met een getal.</p>'
     else {
-      for (const [k, val] of [['Gemiddelde', fmt(summary.avg)], ['Mediaan', fmt(summary.median)], [summary.consensus ? 'Consensus' : 'Voorstel', summary.near]]) {
+      for (const [k, val] of [['Gemiddelde', fmt(summary.avg)], ['Mediaan', fmt(summary.median)], [summary.consensus ? 'Consensus' : 'Voorstel', showValue(summary.near)]]) {
         const d = document.createElement('div')
         d.innerHTML = `<b>${esc(val)}</b><span>${esc(k)}</span>`
         grid.append(d)
@@ -539,7 +550,7 @@ function renderTable(force = false) {
       const p = document.createElement('p')
       p.className = 'agree'
       const nameOf = (id: string) => (id === backend.uid ? 'Jij' : room?.players?.[id]?.name ?? 'Iemand')
-      const who = mics.filter((id) => v[id] !== undefined).map((id) => `${nameOf(id)} (${v[id]})`)
+      const who = mics.filter((id) => v[id] !== undefined).map((id) => `${nameOf(id)} (${showValue(v[id])})`)
       const numeric = Object.values(v).filter((x) => x !== '?').length
       const streak = summary.consensus ? consensusStreak() : 0
       p.textContent = summary.consensus
@@ -561,6 +572,43 @@ function renderTable(force = false) {
   }
 }
 
+// ---------- eigen getal ----------
+function openCustom(current: string | null) {
+  openSheet(
+    'custom',
+    `<h2>Eigen getal</h2>
+    <p>Een heel getal van 0 tot en met 999, of met één cijfer achter de komma, zoals 2,5.</p>
+    <form class="custom-form" id="customForm" novalidate>
+      <label class="sr-only" for="customInput">Jouw schatting</label>
+      <input id="customInput" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="Bijvoorbeeld 40" value="${current !== null ? esc(showValue(current)) : ''}">
+      <button class="btn primary">Stemmen</button>
+    </form>
+    <p class="error" id="customError" hidden>Vul een getal in van 0 tot en met 999, eventueel met één cijfer achter de komma.</p>
+    ${current !== null ? '<button class="btn secondary wide" id="customClear">Stem intrekken</button>' : ''}
+    <button class="btn secondary wide" id="customCancel">Annuleren</button>`,
+    (o) => {
+      const input = o.querySelector<HTMLInputElement>('#customInput')!
+      setTimeout(() => input.focus(), 50)
+      input.oninput = () => (o.querySelector<HTMLElement>('#customError')!.hidden = true)
+      o.querySelector<HTMLFormElement>('#customForm')!.onsubmit = (e) => {
+        e.preventDefault()
+        const v = parseCustom(input.value)
+        if (v === null) {
+          o.querySelector<HTMLElement>('#customError')!.hidden = false
+          return
+        }
+        castVote(v)
+        closeSheet()
+      }
+      o.querySelector<HTMLElement>('#customClear')?.addEventListener('click', () => {
+        castVote(null)
+        closeSheet()
+      })
+      o.querySelector<HTMLElement>('#customCancel')!.onclick = () => closeSheet()
+    },
+  )
+}
+
 // ---------- acties ----------
 function castVote(value: string | null) {
   const r = room?.round
@@ -579,12 +627,12 @@ function revealer(): string | null {
 }
 const canReveal = () => revealer() === backend.uid
 
-async function revealCards() {
+async function revealCards(auto = false) {
   const r = room?.round
-  if (!r || r.revealed || !canReveal()) return
+  if (!r || r.revealed || (!auto && !canReveal())) return
   const v = votes()
   const s = summarize(v)
-  const mics = s?.consensus ? [] : micsFor(v)
+  const mics = s?.consensus ? [] : micsFor(v, r.id)
   const hist: HistoryRound = { at: backend.now(), votes: {}, times: {}, near: s?.near ?? null, consensus: Boolean(s?.consensus) }
   for (const [id, value] of Object.entries(v)) {
     hist.votes[id] = { name: room?.players?.[id]?.name ?? 'Iemand', value }
@@ -610,7 +658,8 @@ function maybeAutoReveal() {
   const r = room?.round
   const people = seated()
   const v = votes()
-  const ready = Boolean(r && !r.revealed && autoRevealOn() && !room?.meta?.finished && people.length >= 2 && people.every(([id]) => v[id] !== undefined))
+  // Ook als je alleen aan tafel zit: zodra iedereen (dus ook jij) gestemd heeft
+  const ready = Boolean(r && !r.revealed && autoRevealOn() && !room?.meta?.finished && people.length >= 1 && people.every(([id]) => v[id] !== undefined))
   if (!ready) {
     clearTimeout(autoTimer)
     autoFor = null
@@ -618,16 +667,15 @@ function maybeAutoReveal() {
   }
   if (autoFor === r!.id) return // staat al gepland voor deze ronde
   autoFor = r!.id
-  if (!canReveal()) {
-    autoFor = null
-    return
-  }
-  // Even wachten, zodat de laatste stemmer zijn kaart nog ziet oplichten
+  // Normaal draait het toestel van de starter om. Staat dat op slot of op de achtergrond,
+  // dan doet een ander toestel het iets later. De uitslag (ook de microfoons) is op elk
+  // toestel gelijk, dus het maakt niet uit wie het doet, en dubbel omdraaien kan niet.
+  const delay = canReveal() ? 900 : 2200 + Math.random() * 800
   autoTimer = window.setTimeout(() => {
     autoFor = null
     const now = votes()
-    if (!room?.round?.revealed && seated().every(([id]) => now[id] !== undefined)) void revealCards()
-  }, 900)
+    if (!room?.round?.revealed && seated().every(([id]) => now[id] !== undefined)) void revealCards(true)
+  }, delay)
 }
 
 function newRound(n: number) {
@@ -716,7 +764,7 @@ function handleFinish() {
   const withAwards = n >= 3
   const list = withAwards ? awards(hist, backend.uid, fmt) : []
   const overview = hist
-    .map((r, i) => `<li><span class="icon" aria-hidden="true">${i + 1}</span><b>${r.near ? esc(r.near) + (r.consensus ? ', consensus' : '') : 'geen schatting'}</b><span>Ronde ${i + 1}</span></li>`)
+    .map((r, i) => `<li><span class="icon" aria-hidden="true">${i + 1}</span><b>${r.near ? esc(showValue(r.near)) + (r.consensus ? ', consensus' : '') : 'geen schatting'}</b><span>Ronde ${i + 1}</span></li>`)
     .join('')
   const host = isHost()
   openSheet(
