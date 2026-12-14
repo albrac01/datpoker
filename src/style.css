@@ -46,7 +46,12 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 .btn.secondary.danger{color:#b00020}
 :root.dark .btn.secondary.danger{color:#ff8a95}
 .tools{display:flex;gap:6px;flex:none}
-.tool{min-height:40px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600}
+/* Kop: kleine pictogramknoppen, zodat het logo de ruimte krijgt */
+.tool{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:0;background:none;color:var(--ink)}
+.tool:hover{background:var(--soft)}
+.tool svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool svg circle{fill:currentColor;stroke:none}
+#dark svg circle{fill:none;stroke:currentColor}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .team{--cols:4;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 0;list-style:none;margin:0;padding:0}
 .team .seat{width:calc(100% / var(--cols));padding:0 2px}
@@ -210,4 +215,6 @@ main.cols6 .slot{width:36px;height:50px;font-size:17px}
 /* Kleine telefoons: iets compacter zodat alles op één scherm blijft */
 @media(max-height:700px){.logo-big img{width:min(140px,40vw)}main{gap:8px}.screen{gap:8px}.intro h2{font-size:19px}.qr{width:min(150px,24dvh)}.panel{padding:12px}.slot{width:42px;height:58px;font-size:20px}.actions{margin-top:10px}.btn{min-height:44px}.result b{font-size:20px}.result .agree{padding:6px;font-size:13px}.hand h2{margin-bottom:8px}.cards{gap:8px}.note{display:none}}
 @media(max-height:660px){.logo-big img{width:110px}.switch-row{min-height:42px}.form .switch-row+.switch-row{margin-top:-6px}.sheet .switch-row+.switch-row{margin-top:-9px}.card{height:48px}main.rows2 .card{height:42px}main.rows2 .slot{width:36px;height:48px}}
+/* Hoge schermen: grotere kaarten op tafel en in je hand, zodat er minder lege ruimte tussen de blokken zit */
+@media(min-height:760px){.slot{width:56px;height:78px;font-size:26px;border-radius:9px}main.row6 .slot{width:50px;height:70px;font-size:24px}.card{height:clamp(50px,12dvh,104px);font-size:32px}main.rows2 .card{height:clamp(44px,9.5dvh,88px)}.result b{font-size:28px}#sTable:has(#result:not([hidden])) .card{height:clamp(50px,9.5dvh,84px)}main.rows2 #sTable:has(#result:not([hidden])) .card{height:clamp(44px,7.4dvh,72px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.party{display:none}}
