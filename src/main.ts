@@ -1,3 +1,5 @@
+import '@fontsource/outfit/latin-600.css'
+import '@fontsource/outfit/latin-700.css'
 import './style.css'
 import qrcode from 'qrcode-generator'
 import { getBackend, type Backend, type Unsub } from './lib/sync'
@@ -476,6 +478,7 @@ function renderTable(force = false) {
 
   const team = $('team')
   team.innerHTML = ''
+  let seatIndex = 0
   for (const [id, p] of people) {
     const value = v[id] ?? null
     const self = id === backend.uid
@@ -490,6 +493,7 @@ function renderTable(force = false) {
     if (canNudge) btn.onclick = () => nudge(id, p.name)
     const slot = document.createElement('span')
     slot.className = 'slot' + (value !== null ? (revealed ? ' open' : ' voted') : '') + (revealed && summary?.consensus ? ' agree' : '')
+    slot.style.setProperty('--i', String(seatIndex++))
     if (revealed && value !== null) slot.textContent = showValue(value)
     if (self && theme === 'kerst') slot.insertAdjacentHTML('beforeend', HAT)
     if (revealed && mics.includes(id)) slot.insertAdjacentHTML('beforeend', '<span class="mic" title="Mag uitleggen">🎤</span>')
