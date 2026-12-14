@@ -7,11 +7,11 @@
 */
 :root{color-scheme:light;
   --bg:#f6f9fc;--panel:#ffffff;--ink:#000000;--muted:#5c5466;--line:#e3dce7;
-  --accent:#42145f;--on-accent:#ffffff;--soft:#e3dce7;--back:#42145f;--mark:#ffb612;--lift:rgba(66,20,95,.14);--card:#ffffff;--note:#fef4db;--frame:#dfe2e8;--bezel:#1d2129}
+  --accent:#42145f;--on-accent:#ffffff;--soft:#e3dce7;--back:#42145f;--mark:#ffb612;--lift:rgba(66,20,95,.14);--card:#ffffff;--note:#fff0c4;--felt:#ebe3f1;--slot-line:rgba(66,20,95,.28);--gold:#ffb612;--own:#fff4d6;--own-ink:#6b4a00;--frame:#dfe2e8;--bezel:#1d2129}
 /* Donker is een eigen keuze in de app, los van de instelling van het toestel of de omgeving */
 :root.dark{color-scheme:dark;
   --bg:#160f1d;--panel:#221a2b;--ink:#f3eef7;--muted:#b3a8bf;--line:#3a2e46;
-  --accent:#ffb612;--on-accent:#1a1200;--soft:#33264a;--back:#5b2a7e;--mark:#ffb612;--lift:rgba(0,0,0,.45);--card:#30263b;--note:#3a3016;--frame:#0d0e11;--bezel:#2a2d35}
+  --accent:#ffb612;--on-accent:#1a1200;--soft:#33264a;--back:#5b2a7e;--mark:#ffb612;--lift:rgba(0,0,0,.45);--card:#3d3150;--note:#3a3016;--felt:#251b30;--slot-line:rgba(255,255,255,.22);--gold:#ffb612;--own:#3a3016;--own-ink:#ffd36b;--frame:#0d0e11;--bezel:#2a2d35}
 :root.t-koningsdag{--accent:#d96400;--on-accent:#fff}
 :root.dark.t-koningsdag{--accent:#ff8a1f;--on-accent:#1a0d00}
 *{box-sizing:border-box;min-width:0}
@@ -46,7 +46,12 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 .btn.secondary.danger{color:#b00020}
 :root.dark .btn.secondary.danger{color:#ff8a95}
 .tools{display:flex;gap:6px;flex:none}
-.tool{min-height:40px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:14px;font-weight:600}
+/* Kop: kleine pictogramknoppen, zodat het logo de ruimte krijgt */
+.tool{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:12px;border:0;background:none;color:var(--ink)}
+.tool:hover{background:var(--soft)}
+.tool svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool svg circle{fill:currentColor;stroke:none}
+#dark svg circle{fill:none;stroke:currentColor}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .team{--cols:4;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 0;list-style:none;margin:0;padding:0}
 .team .seat{width:calc(100% / var(--cols));padding:0 2px}
@@ -55,7 +60,7 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 .seat-btn:disabled{cursor:default}
 .name{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .seat.me .name{color:var(--ink);font-weight:600}
-.slot{position:relative;width:48px;height:66px;border-radius:8px;display:grid;place-items:center;font-size:22px;font-weight:700;border:2px dashed var(--line);color:var(--muted);transition:background .2s,border-color .2s}
+.slot{position:relative;width:48px;height:66px;border-radius:8px;display:grid;place-items:center;font-size:22px;font-weight:700;border:2px dashed var(--slot-line);color:var(--muted);transition:background .2s,border-color .2s}
 .slot{font-family:Outfit,system-ui,sans-serif}
 /* Kaartrug: merkpaars met een fijn ruitpatroon, een binnenrand en een geel ruitje zoals de T in het logo */
 :root{--back-img:repeating-linear-gradient(45deg,rgba(255,255,255,.09) 0 2px,transparent 2px 8px),repeating-linear-gradient(-45deg,rgba(255,255,255,.09) 0 2px,transparent 2px 8px)}
@@ -64,31 +69,36 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 /* Omdraaien: elke kaart begint als kaartrug en draait om, kort na de vorige */
 .slot.open{border:2px solid transparent;background:var(--card);color:var(--ink);box-shadow:0 1px 2px var(--lift),0 3px 8px var(--lift);animation:omdraai .32s cubic-bezier(.3,.7,.4,1) calc(var(--i,0) * 60ms) both}
 .slot.open::after{display:none}
-.slot.open.agree{box-shadow:0 0 0 2px var(--accent),0 3px 8px var(--lift)}
+.slot.open.agree{box-shadow:0 0 0 3px var(--gold),0 3px 8px var(--lift)}
 @keyframes omdraai{
   0%{transform:perspective(300px) rotateY(0);background:var(--back-img),var(--back);border-color:var(--back);color:transparent}
   49.9%{transform:perspective(300px) rotateY(90deg);background:var(--back-img),var(--back);border-color:var(--back);color:transparent}
   50%{transform:perspective(300px) rotateY(-90deg);background:var(--card);border-color:transparent;color:var(--ink)}
   100%{transform:perspective(300px) rotateY(0)}
 }
-.mic{position:absolute;top:-10px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--note);border:2px solid var(--panel);font-size:14px;animation:pop .3s ease-out calc(var(--i,0) * 60ms + .32s) both}
+.mic{position:absolute;top:-10px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold);border:2px solid var(--felt);font-size:14px;animation:pop .3s ease-out calc(var(--i,0) * 60ms + .32s) both}
 @keyframes pop{from{transform:scale(0)}}
 .hat{position:absolute;top:-17px;left:-10px;width:30px;height:25px;transform:rotate(-18deg);pointer-events:none}
 .wiggle{animation:wiggle .55s}
 @keyframes wiggle{20%,60%{transform:translateX(-5px) rotate(-5deg)}40%,80%{transform:translateX(5px) rotate(5deg)}}
-.actions{display:flex;gap:8px;margin-top:12px}
+/* Speelveld: de tafel heeft een eigen zachte ondergrond en groeit mee op hoge schermen */
+.felt{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;padding:18px 14px 14px;border-radius:20px;background:var(--felt)}
+.felt .team{margin-top:auto}
+.felt .hint{margin-bottom:auto}
+.actions{display:flex;gap:8px;margin-top:auto}
 .btn{flex:1;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid transparent;font-weight:600;font-size:16px}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.primary:disabled{opacity:.4;cursor:not-allowed}
 .btn.secondary{flex:0 0 auto;background:var(--panel);border-color:var(--line);color:var(--ink);font-size:14px;padding:0 12px}
 .btn.secondary:disabled{color:var(--muted);cursor:not-allowed}
-.middle{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.outcome{padding:0 2px}
 .result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
 .result div{display:grid}
 .result b{font-size:24px;line-height:1.2}
 .result span{color:var(--muted);font-size:13px}
 .result .agree{grid-column:1/-1;margin:4px 0 0;padding:8px;border-radius:8px;background:var(--note);font-size:14px}
 .hint{color:var(--muted);font-size:14px;text-align:center;margin:0}
+.hand{padding-bottom:8px}
 .hand h2{margin:0 0 10px;font-size:15px;font-weight:600}
 /* Alle kaarten in één blik: 3 rijen van 4 (Fibonacci t/m 55, ? en een eigen getal) */
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -98,7 +108,7 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 .card:active:not(:disabled){transform:scale(.97)}
 .card[aria-checked=true]{background:var(--accent);color:var(--on-accent)}
 .card:disabled{opacity:.45;cursor:not-allowed}
-.card.custom{display:grid;place-content:center;gap:2px;font-family:inherit;font-size:15px;font-weight:600;color:var(--muted);border:1px dashed var(--line);background:transparent;box-shadow:none}
+.card.custom{display:grid;place-content:center;gap:2px;font-family:inherit;font-size:15px;font-weight:600;color:var(--own-ink);background:var(--own);box-shadow:0 1px 2px var(--lift)}
 .card.custom small{font-size:12px;font-weight:600}
 .card.custom[aria-checked=true]{border:0;background:var(--accent);box-shadow:0 1px 2px var(--lift),0 3px 8px var(--lift);color:var(--on-accent);font-family:Outfit,system-ui,sans-serif;font-size:24px;font-weight:600}
 .card.custom[aria-checked=true] small{opacity:.8}
@@ -208,6 +218,8 @@ main.cols6 .slot{width:36px;height:50px;font-size:17px}
   :root.badge-space .sheet{border-radius:18px 18px 0 0}
 }
 /* Kleine telefoons: iets compacter zodat alles op één scherm blijft */
-@media(max-height:700px){.logo-big img{width:min(140px,40vw)}main{gap:8px}.screen{gap:8px}.intro h2{font-size:19px}.qr{width:min(150px,24dvh)}.panel{padding:12px}.slot{width:42px;height:58px;font-size:20px}.actions{margin-top:10px}.btn{min-height:44px}.result b{font-size:20px}.result .agree{padding:6px;font-size:13px}.hand h2{margin-bottom:8px}.cards{gap:8px}.note{display:none}}
-@media(max-height:660px){.logo-big img{width:110px}.switch-row{min-height:42px}.form .switch-row+.switch-row{margin-top:-6px}.sheet .switch-row+.switch-row{margin-top:-9px}.card{height:48px}main.rows2 .card{height:42px}main.rows2 .slot{width:36px;height:48px}}
+@media(max-height:700px){.felt{padding:10px;gap:6px;border-radius:16px}main.rows2 .felt{gap:4px;padding:8px 10px}main.rows2 .card{height:44px}.felt .hint{font-size:13px}.card{height:50px}.hand h2{font-size:14px}.logo-big img{width:min(140px,40vw)}main{gap:8px}.screen{gap:8px}.intro h2{font-size:19px}.qr{width:min(150px,24dvh)}.panel{padding:12px}.slot{width:42px;height:58px;font-size:20px}.actions{margin-top:10px}.btn{min-height:44px}.result b{font-size:20px}.result .agree{padding:6px;font-size:13px}.hand h2{margin-bottom:8px}.cards{gap:8px}.note{display:none}}
+@media(max-height:660px){.logo-big img{width:110px}.switch-row{min-height:42px}.form .switch-row+.switch-row{margin-top:-6px}.sheet .switch-row+.switch-row{margin-top:-9px}.card{height:48px}main.rows2 .card{height:40px}main.rows2 .slot{width:36px;height:48px}}
+/* Hoge schermen: grotere kaarten op tafel, zodat het speelveld de ruimte vult */
+@media(min-height:760px){.slot{width:56px;height:78px;font-size:26px;border-radius:9px}main.row6 .slot{width:50px;height:70px;font-size:24px}.felt{gap:16px;padding:22px 14px 16px}.felt .hint{font-size:15px}.result b{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.party{display:none}}
