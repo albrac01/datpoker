@@ -10,12 +10,13 @@ type Tree = Record<string, unknown>
 const KEY = 'scrumpoker-demo-db'
 const UID_KEY = 'scrumpoker-demo-uid'
 
-function readStore(): Tree {
+/** null als opslag geblokkeerd is (bijvoorbeeld in een ingesloten voorbeeld): dan werkt de demo alleen in het geheugen. */
+function readStore(): Tree | null {
   try {
     const raw = localStorage.getItem(KEY)
     return raw ? (JSON.parse(raw) as Tree) : {}
   } catch {
-    return {}
+    return null
   }
 }
 
@@ -68,9 +69,14 @@ export function createDemoBackend(): Backend {
     uid = 'demo-' + Math.random().toString(36).slice(2, 10)
   }
 
-  let tree = readStore()
+  let tree: Tree = readStore() ?? {}
   const listeners = new Set<{ path: string; cb: (v: unknown) => void; last: string | undefined }>()
-  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('scrumpoker-demo') : null
+  let channel: BroadcastChannel | null = null
+  try {
+    channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('scrumpoker-demo') : null
+  } catch {
+    channel = null
+  }
 
   const notify = () => {
     for (const l of listeners) {
@@ -89,13 +95,13 @@ export function createDemoBackend(): Backend {
   })
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) {
-      tree = readStore()
+      tree = readStore() ?? tree
       notify()
     }
   })
 
   const write = (fn: (t: Tree) => void) => {
-    tree = readStore() // laatste stand van andere tabbladen meenemen
+    tree = readStore() ?? tree // laatste stand van andere tabbladen meenemen
     fn(tree)
     try {
       localStorage.setItem(KEY, JSON.stringify(tree))
@@ -118,7 +124,7 @@ export function createDemoBackend(): Backend {
       queueMicrotask(notify)
       return () => listeners.delete(l)
     },
-    get: (path) => Promise.resolve(getAt(readStore(), path)),
+    get: (path) => Promise.resolve(getAt(readStore() ?? tree, path)),
     set: (path, val) => write((t) => setAt(t, path, val)),
     update: (path, patch) =>
       write((t) => {
@@ -132,13 +138,13 @@ export function createDemoBackend(): Backend {
     },
     presence(path): Unsub {
       const beat = () => {
-        if (getAt(readStore(), path) === null) return // speler is verwijderd
+        if (getAt(readStore() ?? tree, path) === null) return // speler is verwijderd
         void backend.update(path, { online: true, lastSeen: Date.now() })
       }
       beat()
       const timer = window.setInterval(beat, 5000)
       const off = () => {
-        if (getAt(readStore(), path) !== null) void backend.update(path, { online: false, lastSeen: Date.now() })
+        if (getAt(readStore() ?? tree, path) !== null) void backend.update(path, { online: false, lastSeen: Date.now() })
       }
       window.addEventListener('pagehide', off)
       return () => {

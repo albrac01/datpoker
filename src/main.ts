@@ -142,15 +142,24 @@ $('themeBtn').onclick = () => {
 }
 
 // ---------- navigatie ----------
+// De testversie in Claude draait in een ingesloten frame: daar navigeren we via #t-<code> in plaats van /t/<code>
+const HASH_ROUTES = import.meta.env.VITE_HASHROUTE === '1'
 function navigate(path: string, replace = false) {
-  if (replace) history.replaceState(null, '', path)
+  if (HASH_ROUTES) {
+    const h = path.startsWith('/t/') ? '#t-' + path.slice(3) : ''
+    if (location.hash !== h) {
+      if (h) location.hash = h
+      else history.replaceState(null, '', location.pathname + location.search)
+    }
+  } else if (replace) history.replaceState(null, '', path)
   else history.pushState(null, '', path)
   route()
 }
 window.addEventListener('popstate', route)
+if (HASH_ROUTES) window.addEventListener('hashchange', route)
 
 function route() {
-  const m = location.pathname.match(/^\/t\/([a-z0-9-]{3,40})\/?$/i)
+  const m = HASH_ROUTES ? location.hash.match(/^#t-([a-z0-9-]{3,40})$/i) : location.pathname.match(/^\/t\/([a-z0-9-]{3,40})\/?$/i)
   if (m) openRoom(m[1].toLowerCase())
   else {
     leaveRoom()
@@ -268,7 +277,7 @@ $<HTMLFormElement>('startForm').onsubmit = async (e) => {
     await backend.set(`rooms/${c}`, {
       meta: { team, createdBy: backend.uid, hostName: name, createdAt: now, autoReveal: $<HTMLInputElement>('autoReveal').checked, deck: $<HTMLInputElement>('deckRound').checked ? 'afgerond' : 'zuiver' },
       round: { id: shortId(), n: 1, revealed: false, startedAt: now },
-      players: { [backend.uid]: { name, joinedAt: now, online: true, lastSeen: now } },
+      players: { [backend.uid]: { name, joinedAt: now, online: true, lastSeen: now }, ...testBots(now) },
     })
     store.set('dat-naam', name)
     showInvite = true
@@ -891,6 +900,32 @@ getBackend()
     $('toStart').hidden = true
     show('sMissing')
   })
+
+// ---------- testversie: nep-teamgenoten ----------
+// Alleen in een build met VITE_TESTBOTS=1 én zonder Firebase (de testversie in Claude). Nooit op de echte site.
+const TESTBOTS = import.meta.env.VITE_TESTBOTS === '1'
+const BOT_NAMES = ['Fatima', 'Jeroen', 'Annemarie', 'Mohammed', 'Sanne']
+function testBots(now: number): Record<string, Player> {
+  if (!TESTBOTS || backend?.kind !== 'demo') return {}
+  return Object.fromEntries(BOT_NAMES.map((n, i) => [`bot-${i}`, { name: n, joinedAt: now + 1 + i, online: true, lastSeen: now }]))
+}
+const seedNum = (str: string) => [...str].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+if (TESTBOTS)
+  setInterval(() => {
+    if (!backend || backend.kind !== 'demo' || !code || !room?.players) return
+    const now = backend.now()
+    const r = room.round
+    const nums = deck().filter((c) => c !== '?')
+    const centre = r ? seedNum(r.id) % (nums.length - 3) + 1 : 0
+    for (const id of Object.keys(room.players).filter((k) => k.startsWith('bot-'))) {
+      void backend.update(`rooms/${code}/players/${id}`, { lastSeen: now, online: true })
+      if (!r || r.revealed || room.votes?.[id]?.round === r.id) continue
+      const h = seedNum(r.id + id)
+      if (now - r.startedAt < 900 + (h % 2600)) continue // elke nepspeler denkt even na
+      const value = h % 13 === 0 ? '?' : nums[Math.min(nums.length - 1, Math.max(0, centre + (h % 3) - 1))]
+      void backend.set(`rooms/${code}/votes/${id}`, { value, round: r.id, at: now })
+    }
+  }, 700)
 
 // Scherm aan laten tijdens het pokeren (vooral handig op telefoons)
 type WakeLock = { release: () => Promise<void> }
