@@ -92,15 +92,15 @@ h1.flip{animation:aprilgrap 2.4s ease-in-out 1 .6s}
 .hand h2{margin:0 0 10px;font-size:15px;font-weight:600}
 /* Alle kaarten in één blik: 3 rijen van 4 (Fibonacci t/m 55, ? en een eigen getal) */
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-/* Kaarten als speelkaarten: geen rand, wel een zachte schaduw; je gekozen kaart komt omhoog uit je hand */
+/* Kaarten als speelkaarten: geen rand, wel een zachte schaduw */
 .card{position:relative;height:clamp(50px,9dvh,80px);border-radius:10px;border:0;background:var(--card);font-family:Outfit,system-ui,sans-serif;font-size:28px;font-weight:600;box-shadow:0 1px 2px var(--lift),0 3px 8px var(--lift);transition:transform .15s cubic-bezier(.3,.7,.4,1),box-shadow .15s}
 .card:hover:not(:disabled){box-shadow:0 1px 2px var(--lift),0 5px 12px var(--lift)}
 .card:active:not(:disabled){transform:scale(.97)}
-.card[aria-checked=true]{background:var(--accent);color:var(--on-accent);transform:translateY(-6px);box-shadow:0 8px 16px var(--lift)}
+.card[aria-checked=true]{background:var(--accent);color:var(--on-accent)}
 .card:disabled{opacity:.45;cursor:not-allowed}
 .card.custom{display:grid;place-content:center;gap:2px;font-family:inherit;font-size:15px;font-weight:600;color:var(--muted);border:1px dashed var(--line);background:transparent;box-shadow:none}
 .card.custom small{font-size:12px;font-weight:600}
-.card.custom[aria-checked=true]{border:0;background:var(--accent);box-shadow:0 8px 16px var(--lift);color:var(--on-accent);font-family:Outfit,system-ui,sans-serif;font-size:24px;font-weight:600}
+.card.custom[aria-checked=true]{border:0;background:var(--accent);box-shadow:0 1px 2px var(--lift),0 3px 8px var(--lift);color:var(--on-accent);font-family:Outfit,system-ui,sans-serif;font-size:24px;font-weight:600}
 .card.custom[aria-checked=true] small{opacity:.8}
 .custom-form{display:flex;gap:8px}
 .custom-form input{flex:1;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:20px;font-weight:600}
