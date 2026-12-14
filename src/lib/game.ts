@@ -1,7 +1,14 @@
 /** Spelregels: kaarten, uitslag, microfoon en prijsuitreiking. */
 
-// Fibonacci tot en met 55, plus het vraagteken. Daarnaast kan iedereen een eigen getal invullen.
-export const DECK = ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '?']
+// Twee kaartenreeksen, elk met het vraagteken. Daarnaast kan iedereen een eigen getal invullen.
+// zuiver: echte Fibonacci t/m 55. afgerond: de veelgebruikte variant die na 13 doorgaat met 20, 30, 50.
+export type DeckKind = 'zuiver' | 'afgerond'
+export const DECKS: Record<DeckKind, string[]> = {
+  zuiver: ['0', '1', '2', '3', '5', '8', '13', '21', '34', '55', '?'],
+  afgerond: ['0', '1', '2', '3', '5', '8', '13', '20', '30', '50', '?'],
+}
+export const deckOf = (kind?: string | null): string[] => DECKS[kind === 'afgerond' ? 'afgerond' : 'zuiver']
+const numsOf = (deck: string[]) => deck.filter((v) => v !== '?').map(Number)
 
 /** Eigen getal: 0 t/m 999, eventueel met één decimaal (2,5). Opgeslagen met een punt, hooguit 3 tekens. */
 export function parseCustom(input: string): string | null {
@@ -14,7 +21,6 @@ export function parseCustom(input: string): string | null {
 }
 /** Zo tonen we een stem: met een komma, zoals we in Nederland gewend zijn. */
 export const showValue = (v: string) => v.replace('.', ',')
-export const NUMS = DECK.filter((v) => v !== '?')
 export const MAX_PLAYERS = 12
 
 export const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
@@ -27,7 +33,7 @@ export interface Summary {
 }
 
 /** Gemiddelde, mediaan en de kaart die het dichtst bij het gemiddelde ligt (bij gelijkspel de hogere). */
-export function summarize(votes: Record<string, string>): Summary | null {
+export function summarize(votes: Record<string, string>, deck: string[] = DECKS.zuiver): Summary | null {
   const vals = Object.values(votes)
     .filter((v) => v !== '?')
     .map(Number)
@@ -39,7 +45,7 @@ export function summarize(votes: Record<string, string>): Summary | null {
   // (en bij twee spelers niet vanzelf gelijk is aan het gemiddelde).
   const mid = Math.floor(vals.length / 2)
   const median = vals[mid]
-  const near = NUMS.map(Number).reduce((best, n) =>
+  const near = numsOf(deck).reduce((best, n) =>
     Math.abs(n - avg) < Math.abs(best - avg) || (Math.abs(n - avg) === Math.abs(best - avg) && n > best) ? n : best,
   )
   const consensus = vals.length > 1 && vals.every((n) => n === vals[0])
@@ -60,14 +66,14 @@ function pickSeeded<T>(list: T[], seed: string): T {
   return list[(h >>> 0) % list.length]
 }
 
-export function micsFor(votes: Record<string, string>, seed = ''): string[] {
+export function micsFor(votes: Record<string, string>, seed = '', deck: string[] = DECKS.zuiver): string[] {
   const entries = Object.entries(votes).filter(([, v]) => v !== '?')
   if (entries.length < 2) return []
   const values = entries.map(([, v]) => v)
   const low = values.reduce((a, b) => (Number(b) < Number(a) ? b : a))
   const high = values.reduce((a, b) => (Number(b) > Number(a) ? b : a))
   // Liggen laag en hoog naast elkaar op de kaartenreeks (er zit geen kaart tussen), dan is het geen discussie
-  const between = NUMS.map(Number).filter((n) => n > Number(low) && n < Number(high)).length
+  const between = numsOf(deck).filter((n) => n > Number(low) && n < Number(high)).length
   if (between === 0) return []
   const groups: Record<string, string[]> = {}
   for (const [who, v] of entries) (groups[v] ||= []).push(who)

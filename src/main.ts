@@ -1,7 +1,7 @@
 import './style.css'
 import qrcode from 'qrcode-generator'
 import { getBackend, type Backend, type Unsub } from './lib/sync'
-import { DECK, MAX_PLAYERS, awards, micsFor, parseCustom, showValue, summarize, type HistoryRound } from './lib/game'
+import { MAX_PLAYERS, awards, deckOf, micsFor, parseCustom, showValue, summarize, type HistoryRound } from './lib/game'
 import { COFFEE_PARTY, GOLD_PARTY, HAT, MITRE, THEMES, party, themeForDate } from './lib/themes'
 import { $, esc, fmt, roomCode, shortId, store } from './lib/util'
 
@@ -9,7 +9,7 @@ import { $, esc, fmt, roomCode, shortId, store } from './lib/util'
 interface Player { name: string; joinedAt: number; online?: boolean; lastSeen?: number }
 interface Vote { value: string; round: string; at: number }
 interface Round { id: string; n: number; revealed: boolean; startedAt: number; revealedAt?: number; mics?: string[] }
-interface Meta { team: string; createdBy: string; hostName: string; createdAt: number; finished?: number | null; autoReveal?: boolean }
+interface Meta { team: string; createdBy: string; hostName: string; createdAt: number; finished?: number | null; autoReveal?: boolean; deck?: 'zuiver' | 'afgerond' }
 interface Room { meta?: Meta; players?: Record<string, Player>; round?: Round; votes?: Record<string, Vote>; history?: Record<string, HistoryRound> }
 interface Nudge { from: string; fromName: string; at: number }
 
@@ -264,7 +264,7 @@ $<HTMLFormElement>('startForm').onsubmit = async (e) => {
     for (let i = 0; i < 5 && (await backend.get(`rooms/${c}/meta/team`)) !== null; i++) c = roomCode()
     const now = backend.now()
     await backend.set(`rooms/${c}`, {
-      meta: { team, createdBy: backend.uid, hostName: name, createdAt: now, autoReveal: $<HTMLInputElement>('autoReveal').checked },
+      meta: { team, createdBy: backend.uid, hostName: name, createdAt: now, autoReveal: $<HTMLInputElement>('autoReveal').checked, deck: $<HTMLInputElement>('deckRound').checked ? 'afgerond' : 'zuiver' },
       round: { id: shortId(), n: 1, revealed: false, startedAt: now },
       players: { [backend.uid]: { name, joinedAt: now, online: true, lastSeen: now } },
     })
@@ -369,6 +369,19 @@ function renderTeamName() {
   $('teamName').textContent = room?.meta?.team ?? ''
 }
 
+// Schakelaar voor de kaartenreeks (beginscherm en teammenu): de ondertitel laat zien welke reeks er speelt
+const deckSub = (round: boolean) => `${round ? 'Aan' : 'Uit'}: ${deckOf(round ? 'afgerond' : 'zuiver').filter((c) => c !== '?').join(', ')}`
+const deckSwitch = (id: string, round: boolean) =>
+  `<label class="switch-row" for="${id}"><span><b>Ronde getallen boven 13</b><small class="deck-sub">${deckSub(round)}</small></span><input type="checkbox" role="switch" id="${id}" ${round ? 'checked' : ''}></label>`
+function wireDeckSwitch(input: HTMLInputElement, onChange?: (round: boolean) => void) {
+  const sub = input.closest('.switch-row')!.querySelector<HTMLElement>('.deck-sub')!
+  input.addEventListener('change', () => {
+    sub.textContent = deckSub(input.checked)
+    onChange?.(input.checked)
+  })
+}
+wireDeckSwitch($<HTMLInputElement>('deckRound'))
+
 // Teammenu: uitnodigen, teamnaam wijzigen (alleen starter) en de tafel verlaten
 $('teamBtn').onclick = () => {
   const team = room?.meta?.team ?? 'Team'
@@ -382,6 +395,7 @@ $('teamBtn').onclick = () => {
         ? `<label class="switch-row" for="menuAuto"><span><b>Kaarten automatisch omdraaien</b><small>Zodra iedereen gestemd heeft</small></span><input type="checkbox" role="switch" id="menuAuto" ${autoRevealOn() ? 'checked' : ''}></label>`
         : `<p>${autoRevealOn() ? 'De kaarten gaan vanzelf om zodra iedereen gestemd heeft.' : 'De kaarten gaan om als iemand op Kaarten omdraaien tikt.'}</p>`
     }
+    ${host ? deckSwitch('menuDeck', room?.meta?.deck === 'afgerond') : `<p>Jullie spelen met de ${room?.meta?.deck === 'afgerond' ? 'afgeronde reeks (… 13, 20, 30, 50)' : 'zuivere Fibonacci-reeks (… 13, 21, 34, 55)'}.</p>`}
     <button class="btn secondary wide" id="menuInvite">Teamgenoten uitnodigen</button>
     <button class="btn secondary wide danger" id="menuLeave">Tafel verlaten</button>
     <p>${host ? 'Je blijft de starter: via de link kom je later terug en kun je weer afronden.' : 'Via de link kun je later altijd weer meedoen.'}</p>
@@ -404,6 +418,12 @@ $('teamBtn').onclick = () => {
           await backend.update(`rooms/${code}/meta`, { autoReveal: auto.checked })
           toast(auto.checked ? 'Kaarten gaan nu automatisch om' : 'Kaarten draaien jullie nu zelf om')
         }
+      const deckInput = o.querySelector<HTMLInputElement>('#menuDeck')
+      if (deckInput)
+        wireDeckSwitch(deckInput, async (round) => {
+          await backend.update(`rooms/${code}/meta`, { deck: round ? 'afgerond' : 'zuiver' })
+          toast(round ? 'Jullie spelen nu met 20, 30 en 50' : 'Jullie spelen nu met 21, 34 en 55')
+        })
       o.querySelector<HTMLElement>('#menuInvite')!.onclick = () => {
         closeSheet()
         renderInvite()
@@ -438,12 +458,12 @@ function renderTable(force = false) {
   const r = room.round
   const revealed = Boolean(r?.revealed)
   // Alleen opnieuw tekenen als er voor de speler iets zichtbaars verandert (niet bij elk aanwezigheidssignaal)
-  const signature = JSON.stringify([people.map(([id, p]) => [id, p.name]), v, r, isHost(), activeTheme()])
+  const signature = JSON.stringify([people.map(([id, p]) => [id, p.name]), v, r, isHost(), activeTheme(), room?.meta?.deck])
   if (!force && signature === lastSignature) return
   lastSignature = signature
   const voted = people.filter(([id]) => v[id] !== undefined).length
   const myVote = v[backend.uid]
-  const summary = revealed ? summarize(v) : null
+  const summary = revealed ? summarize(v, deck()) : null
   const mics = revealed ? (r?.mics ?? []) : []
   const theme = activeTheme()
 
@@ -492,6 +512,7 @@ function renderTable(force = false) {
 
   const cards = $('cards')
   cards.innerHTML = ''
+  const DECK = deck()
   for (const c of DECK) {
     const b = document.createElement('button')
     b.className = 'card'
@@ -631,8 +652,8 @@ async function revealCards(auto = false) {
   const r = room?.round
   if (!r || r.revealed || (!auto && !canReveal())) return
   const v = votes()
-  const s = summarize(v)
-  const mics = s?.consensus ? [] : micsFor(v, r.id)
+  const s = summarize(v, deck())
+  const mics = s?.consensus ? [] : micsFor(v, r.id, deck())
   const hist: HistoryRound = { at: backend.now(), votes: {}, times: {}, near: s?.near ?? null, consensus: Boolean(s?.consensus) }
   for (const [id, value] of Object.entries(v)) {
     hist.votes[id] = { name: room?.players?.[id]?.name ?? 'Iemand', value }
@@ -652,6 +673,7 @@ async function revealCards(auto = false) {
 // Staat standaard aan (ook bij teams van vóór deze instelling). Eén toestel draait om:
 // de starter als die aan tafel zit, anders wie het langst aan tafel zit. Zo gebeurt het maar één keer.
 const autoRevealOn = () => room?.meta?.autoReveal !== false
+const deck = () => deckOf(room?.meta?.deck)
 let autoTimer = 0
 let autoFor: string | null = null
 function maybeAutoReveal() {
@@ -708,7 +730,7 @@ function handleReveal() {
   if (id && id !== lastRevealed) {
     lastRevealed = id
     const v = votes()
-    if (summarize(v)?.consensus) {
+    if (summarize(v, deck())?.consensus) {
       if (consensusStreak() === 3) {
         party(app, GOLD_PARTY) // hattrick
         navigator.vibrate?.([60, 40, 60, 40, 120])
